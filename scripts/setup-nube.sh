@@ -16,6 +16,10 @@ need() { command -v "$1" >/dev/null 2>&1; }
 paso() { echo; echo "▸ $1"; }
 t0=$(date +%s)
 
+# En la nube las descargas salen por un proxy (HTTPS_PROXY). El fetch de Node (whisper, navegador
+# de Remotion) lo ignora salvo con esta variable; sin ella falla con «ENOTFOUND». Solo actúa si hay proxy.
+if [ -n "${HTTPS_PROXY:-${https_proxy:-}}" ]; then export NODE_USE_ENV_PROXY=1; fi
+
 # 1. Node 20+
 if ! need node || [ "$(node -p 'process.versions.node.split(".")[0]')" -lt 20 ]; then
   echo "✗ Falta Node.js 20 o superior en esta máquina." >&2; exit 1
