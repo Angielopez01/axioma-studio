@@ -12,6 +12,7 @@ export const SFX: Record<string, { name: string; description: string; filter: st
   whoosh: { name: 'Barrido', description: 'Soplo rápido para transiciones.', filter: "anoisesrc=d=0.45:c=pink:a=0.8,highpass=f=500,lowpass=f=7000,afade=t=in:d=0.2:curve=qsin,afade=t=out:st=0.2:d=0.25" },
   pop: { name: 'Pop', description: 'Golpecito corto para cuando entra un texto.', filter: "aevalsrc='0.8*sin(2*PI*(900-3500*t)*t)*exp(-28*t)':d=0.14" },
   clic: { name: 'Clic', description: 'Clic seco para cortes o botones.', filter: "aevalsrc='0.9*(random(0)*2-1)*exp(-350*t)':d=0.04,highpass=f=1500" },
+  tilin: { name: 'Tilín', description: 'Dos campanitas suaves y delicadas, para marcar un número o un cambio con elegancia.', filter: "aevalsrc='0.22*(sin(2*PI*1568*t)*exp(-6*t)+0.2*sin(2*PI*4330*t)*exp(-13*t)+gt(t\\,0.11)*(sin(2*PI*2093*(t-0.11))*exp(-5*(t-0.11))+0.18*sin(2*PI*5776*(t-0.11))*exp(-12*(t-0.11))))':d=1.1,afade=t=out:st=0.9:d=0.2" },
   ding: { name: 'Campanita', description: 'Tono brillante para un dato o un logro.', filter: "aevalsrc='0.45*(sin(2*PI*1320*t)+0.5*sin(2*PI*2640*t))*exp(-5*t)':d=1" },
   impacto: { name: 'Impacto', description: 'Golpe grave para un momento fuerte o un destello.', filter: "aevalsrc='0.9*sin(2*PI*(95-55*t)*t)*exp(-6*t)+0.25*(random(0)*2-1)*exp(-45*t)':d=0.8" },
   subida: { name: 'Subida', description: 'Tono que sube para crear expectativa antes de un cambio.', filter: "aevalsrc='0.35*sin(2*PI*(220+900*t*t)*t)*min(1\\,t/0.25)':d=1.1,afade=t=out:st=0.95:d=0.15" },

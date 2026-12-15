@@ -114,6 +114,11 @@ const ReelBody: React.FC<Timeline> = (t) => {
       {t.finish.grain ? <Grain /> : null}
       {t.finish.progressBar ? <Progress t={t} /> : null}
       {t.finish.topTitle?.text ? <TopTitle t={t} font={font} /> : null}
+      {(t.numbers ?? []).map((n, i) => (
+        <Sequence key={`n${i}`} from={n.from} durationInFrames={Math.max(1, n.to - n.from)}>
+          <TipNumber t={t} text={n.text} len={n.to - n.from} />
+        </Sequence>
+      ))}
       {t.finish.watermark ? <Watermark t={t} /> : null}
       {t.finish.lowerThird?.name ? (
         <Sequence from={Math.round(t.finish.lowerThird.at * t.fps)} durationInFrames={Math.round(t.finish.lowerThird.duration * t.fps)}>
@@ -212,6 +217,26 @@ const LowerThird: React.FC<{ t: Timeline; font: string }> = ({ t, font }) => {
           <span style={{ font: `800 ${52 * k}px ${font}, Montserrat, sans-serif`, color: '#fff', lineHeight: 1.05 }}>{lt.name}</span>
           {lt.role ? <span style={{ font: `600 ${32 * k}px Inter, Montserrat, sans-serif`, color: t.brand.secondary, lineHeight: 1.1 }}>{lt.role}</span> : null}
         </div>
+      </div>
+    </AbsoluteFill>
+  );
+};
+
+/**
+ * Numerito sutil de cada consejo (1, 2, 3…): letra fina y elegante, en el lado libre junto a la cara.
+ * Entra con un fundido suave y se queda mientras dura el consejo.
+ */
+const TipNumber: React.FC<{ t: Timeline; text: string; len: number }> = ({ t, text, len }) => {
+  const frame = useCurrentFrame();
+  const { fps } = useVideoConfig();
+  const st = t.finish.numberStyle ?? { x: 0.76, y: 0.45, size: 1, font: 'Cormorant Garamond', weight: 500, opacity: 0.9 };
+  const f = useFont(st.font);
+  const inn = interpolate(frame, [0, Math.round(fps * 0.7)], [0, 1], { extrapolateRight: 'clamp', easing: (x) => 1 - Math.pow(1 - x, 3) });
+  const out = interpolate(frame, [len - Math.round(fps * 0.3), len], [1, 0], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
+  return (
+    <AbsoluteFill style={{ pointerEvents: 'none' }}>
+      <div style={{ position: 'absolute', left: `${st.x * 100}%`, top: `${st.y * 100}%`, transform: `translate(-50%, calc(-50% + ${interpolate(inn, [0, 1], [10, 0])}px))`, opacity: inn * out * st.opacity, fontFamily: f, fontWeight: st.weight, fontSize: 150 * st.size, lineHeight: 1, fontVariantNumeric: 'lining-nums', color: st.color ?? t.captions.highlightColor, textShadow: '0 2px 18px rgba(0,0,0,0.35)' }}>
+        {text}
       </div>
     </AbsoluteFill>
   );
@@ -379,7 +404,7 @@ function clipView(clip: TimelineClip, t: Timeline, frame: number, fps: number) {
   const bars = clip.fit === 'barras';
   const cover: React.CSSProperties = bars
     // Entre barras negras: el video entero y quieto (sin zoom, para que no invada las barras).
-    ? { width: '100%', height: '100%', objectFit: 'contain', transform: `scale(${clip.videoScale})`, transformOrigin: '50% 50%', filter }
+    ? { width: '100%', height: '100%', objectFit: 'cover', transform: `scale(${clip.videoScale})`, transformOrigin: '45% 0%', filter }
     : clip.fit === 'completo'
     ? { width: '100%', height: '100%', objectFit: 'contain', transform: `scale(${zoom * drift * kz * clip.videoScale})`, transformOrigin: '50% 50%', filter: [filter, 'drop-shadow(0 24px 48px rgba(0,0,0,0.55))'].filter(Boolean).join(' ') }
     : { width: '100%', height: '100%', objectFit: 'cover', transform: `${fy}translate(${dx}%, ${dy}%) scale(${zoom * drift * kz * clip.videoScale})`.trim(), transformOrigin: `${pos.x * 100}% ${pos.y * 100}%`, filter, borderRadius: clip.videoScale < 1 ? 36 : undefined };
@@ -455,6 +480,8 @@ const Clip: React.FC<{ clip: TimelineClip; t: Timeline; font: string }> = ({ cli
           {!t.voiceSrc && t.originalVolume > 0 && !clip.speed ? <Audio src={t.videoSrc} trimBefore={clip.sourceStartFrame} volume={fadeVol} /> : null}
         </>
       ) : (
+        (() => {
+          const video = (
         <OffthreadVideo
           // Cámara lenta: el video interpolado (suave) o, mientras se prepara, el original más lento.
           src={clip.slowSrc ?? t.videoSrc}
@@ -464,6 +491,12 @@ const Clip: React.FC<{ clip: TimelineClip; t: Timeline; font: string }> = ({ cli
           volume={fadeVol}
           style={{ ...cover, objectPosition: clip.fit === 'completo' || clip.fit === 'barras' ? '50% 50%' : `${pos.x * 100}% ${pos.y * 100}%` }}
         />
+          );
+          // Entre barras negras: la franja del video (de la forma del original) con el recorte dentro, sin invadir las barras.
+          return clip.fit === 'barras'
+            ? <div style={{ position: 'absolute', left: 0, top: '50%', width: '100%', height: `${(t.width * t.sourceHeight) / t.sourceWidth}px`, transform: 'translateY(-50%)', overflow: 'hidden' }}>{video}</div>
+            : video;
+        })()
       )}
         {clip.vignette > 0 ? <AbsoluteFill style={{ background: `radial-gradient(ellipse at center, transparent 45%, rgba(0,0,0,${0.85 * clip.vignette}) 100%)`, pointerEvents: 'none' }} /> : null}
         {clip.frameY && !clip.backdrop ? <div style={{ position: 'absolute', left: 0, right: 0, top: 0, height: `${clip.frameY * 100 + 9}%`, background: `linear-gradient(180deg, #050506 0%, #050506 ${(clip.frameY * 100) / (clip.frameY * 100 + 9) * 100 - 2}%, transparent 100%)`, pointerEvents: 'none' }} /> : null}

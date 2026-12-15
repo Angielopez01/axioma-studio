@@ -172,7 +172,9 @@ export type Timeline = {
   safe: SafeZone;
   brand: Brand;
   /** Acabados de todo el reel. */
-  finish: { progressBar: boolean; grain: boolean; vignette: boolean; keywordZoom: boolean; halation: boolean; letterbox: boolean; leaks?: boolean; watermark?: { corner: 'arriba-izq' | 'arriba-der' | 'abajo-izq' | 'abajo-der'; size: number; opacity: number }; lowerThird?: { name: string; role?: string; at: number; duration: number }; topTitle?: { text: string; keyword?: string; size: number; y: number; font?: string; weight: number } };
+  finish: { progressBar: boolean; grain: boolean; vignette: boolean; keywordZoom: boolean; halation: boolean; letterbox: boolean; leaks?: boolean; watermark?: { corner: 'arriba-izq' | 'arriba-der' | 'abajo-izq' | 'abajo-der'; size: number; opacity: number }; lowerThird?: { name: string; role?: string; at: number; duration: number }; topTitle?: { text: string; keyword?: string; size: number; y: number; font?: string; weight: number }; numberStyle?: { x: number; y: number; size: number; font: string; weight: number; color?: string; opacity: number } };
+  /** Numeritos de los consejos: cada uno dura desde que empieza su primera escena hasta que termina la última con ese número. */
+  numbers?: { text: string; from: number; to: number }[];
   /** Fotogramas donde el zoom cambia (acercar/alejar) en la palabra importante de una frase. */
   emphasis: number[];
   /** Efectos de sonido colocados en la salida. */
@@ -533,9 +535,22 @@ export function buildTimeline(project: Project, transcript: Transcript | null, u
     clips,
     words,
     overlays: mergeOverlays(overlays),
-    captions: { ...project.captions, y: clampY(zone, project.captions.y, 0.07) },
+    // Medio alto del subtítulo (dos líneas) para que, si es pequeño, pueda ir más abajo sin salirse de la zona segura.
+    captions: { ...project.captions, y: clampY(zone, project.captions.y, Math.min(0.07, Math.max(0.02, (project.captions.fontSize * 1.25) / height))) },
     safe: zone,
     sfx,
+    numbers: (() => {
+      const spans: { text: string; from: number; to: number }[] = [];
+      for (const scene of project.scenes) {
+        const cs = clips.filter((c) => c.sceneId === scene.id);
+        if (!scene.numero || !cs.length) continue;
+        const from = Math.min(...cs.map((c) => c.fromFrame)), to = Math.max(...cs.map((c) => c.fromFrame + c.durationInFrames));
+        const last = spans[spans.length - 1];
+        if (last && last.text === scene.numero && from <= last.to + 1) last.to = Math.max(last.to, to);
+        else spans.push({ text: scene.numero, from, to });
+      }
+      return spans;
+    })(),
     finish: project.finish,
     emphasis: project.finish.keywordZoom ? emphasisFrames(words, fps, project.intensity ?? 'media') : [],
     brand: urls.brand ?? { primary: project.captions.highlightColor, secondary: '#25F4EE', text: '#FFFFFF' },

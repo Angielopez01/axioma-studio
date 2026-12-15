@@ -243,6 +243,8 @@ export const Scene = z.object({
   /** Lado y ancho propios de los subtítulos en esta escena (como `x` y `width` de los subtítulos del proyecto). */
   captionX: z.number().min(0).max(1).optional(),
   captionW: z.number().min(0.2).max(1).optional(),
+  /** Numerito sutil que se ve mientras dura esta escena (por ejemplo «1», «2»…: el consejo). Las escenas seguidas con el mismo número lo comparten sin repetirlo. */
+  numero: z.string().max(4).optional(),
   variants: z.array(SceneVariant).default([]),
   chosenVariant: z.string().optional(),
 });
@@ -503,6 +505,16 @@ export const Project = z.object({
       y: z.number().min(0.04).max(0.4).default(0.25),
       font: z.string().optional(),
       weight: z.number().min(300).max(800).default(500),
+    }).optional(),
+    /** Cómo se ve el numerito de `numero` de las escenas: sutil, fino y elegante. */
+    numberStyle: z.object({
+      x: z.number().min(0).max(1).default(0.76),
+      y: z.number().min(0).max(1).default(0.45),
+      size: z.number().min(0.4).max(3).default(1),
+      font: z.string().default('Cormorant Garamond'),
+      weight: z.number().min(300).max(800).default(500),
+      color: z.string().optional(),
+      opacity: z.number().min(0.2).max(1).default(0.9),
     }).optional(),
     /** Marca de agua: el logo (o el nombre) de la marca fijo en una esquina. */
     watermark: z.object({
