@@ -14,6 +14,7 @@ import { cutProject, editMontage, editVideo, prepareMedia, transcribeProject } f
 import { renderProject } from './render.ts';
 import { isTailscale, lanAddresses, lanKey, openBrowser, startStudio, studioUrl } from './studio.ts';
 import { ensureWhisper } from './transcribe.ts';
+import { runFoco } from './foco.ts';
 
 async function chooseStudioModel(): Promise<void> {
   if (!process.stdin.isTTY) throw new Error('Abre el lanzador en una terminal para seleccionar tu modelo.');
@@ -102,6 +103,15 @@ program
     }
     console.log('\nCtrl+C para cerrarlo.');
     if (o.open) openBrowser(url);
+  });
+
+program
+  .command('foco')
+  .description('Hace los pedidos pendientes de Foco (radar y desmontaje) y termina')
+  .action(async () => {
+    const r = await runFoco();
+    r.log.forEach((l) => console.log(l));
+    console.log(`Hechos: ${r.hechos} · con error: ${r.errores}`);
   });
 
 program

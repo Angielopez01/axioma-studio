@@ -75,6 +75,7 @@ import { Guion, PROJECT_SHAPES, guionMarkdown, type ProjectShape } from '@axioma
 import { brandFor, lastExport, recordExport, renderProject, timelineExtras } from './render.ts';
 import { buildMontage, createMontage, detectShots, asMontage } from './montage.ts';
 import { safeJoin, sendFile } from './server.ts';
+import { startFocoWorker } from './foco.ts';
 import { IDEAS_DIR, RADAR_DIR, RADAR_ORDERS, listIdeas, radarProfile, saveIdea, saveRadar, transcribePost, type RadarOrder } from './radar.ts';
 import { ORDER_QUESTIONS, READY_DIR, ensureInbox, findOrder, listOrders, makeOrder, orderFolder, parseOrder, saveOrderText } from './inbox.ts';
 import { createProject, readProject, readTranscript, writeProject } from './store.ts';
@@ -1838,7 +1839,7 @@ export function startStudio(opts: { network?: boolean } = {}): Promise<string> {
       const ya = await quienTieneElPuerto(base);
       if (ya === 'esta') return resolve(base);
       if (ya) return reject(otraCopia(ya));
-      server.listen(STUDIO_PORT, opts.network ? '0.0.0.0' : '127.0.0.1', () => { scheduleBackups(); void detectMachine().catch(() => {}); void resumeCreatorJobs().catch(() => {}); llmWarmUp().catch(() => {}); if (!process.env.VITEST) { void stockMusic(); startMetricsTimer(); } resolve(base); });
+      server.listen(STUDIO_PORT, opts.network ? '0.0.0.0' : '127.0.0.1', () => { scheduleBackups(); void detectMachine().catch(() => {}); void resumeCreatorJobs().catch(() => {}); llmWarmUp().catch(() => {}); if (!process.env.VITEST) { void stockMusic(); startMetricsTimer(); void startFocoWorker().catch(() => {}); } resolve(base); });
     }, wait);
   });
   return running;
