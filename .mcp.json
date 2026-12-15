@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "axioma-nube": {
+      "command": "bash",
+      "args": ["scripts/mcp-nube.sh"]
+    }
+  }
+}
