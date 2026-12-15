@@ -15,9 +15,9 @@ entrega el MP4 en el chat. Tu computador solo muestra la conversación.
 
 ## Lo que haces una sola vez (en claude.ai)
 
-1. **GitHub:** tu cuenta de GitHub tiene que tener acceso al repositorio `sergioagc26/axioma-studio`
-   (pídele a Sergio que te agregue como colaboradora) y estar conectada en
-   [claude.ai/code](https://claude.ai/code).
+1. **GitHub:** usa la copia `Angielopez01/axioma-studio` (fork del original de Sergio), con tu cuenta
+   de GitHub conectada en [claude.ai/code](https://claude.ai/code). Para traer las mejoras que Sergio
+   publique: `gh repo sync Angielopez01/axioma-studio` (o el botón «Sync fork» en GitHub).
 2. **Crear el entorno:** en claude.ai/code, elige el repositorio y abre la configuración del entorno.
    - **Setup script** (pégalo tal cual):
      ```bash
