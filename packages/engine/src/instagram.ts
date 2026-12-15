@@ -192,7 +192,8 @@ export async function igAddPage(pageId: string): Promise<IgConnected> {
   if (!/^\d{5,30}$/.test(pageId)) throw new Error('El ID de la página son solo números.');
   const user = await envValue('META_USER_TOKEN');
   if (!user) throw new Error('Conecta primero con Facebook o pega un token.');
-  const page = await graph<Page>(user, 'GET', pageId, { fields: PAGE_FIELDS });
+  // «tasks» solo existe en /me/accounts: pedido a la página directa, Meta responde #100.
+  const page = await graph<Page>(user, 'GET', pageId, { fields: PAGE_FIELDS.replace('tasks,', '') });
   // La página sirve para publicar en Facebook aunque no tenga Instagram vinculado.
   return { cuentas: await keepPages([page]), facebook: await keepFbPages([page]), paginas: 1 };
 }
