@@ -572,8 +572,8 @@ const EmojiPop: React.FC<{ emoji: string; fresh: boolean; size: number }> = ({ e
 const Caption: React.FC<{ chunk: CaptionChunk; font: string; t: Timeline; emoji?: { emoji: string; fresh: boolean } }> = ({ chunk, font: baseFont, t, emoji }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
-  const cy = t.clips.find((c) => chunk.startFrame >= c.fromFrame && chunk.startFrame < c.fromFrame + c.durationInFrames)?.captionY;
-  const s = cy === undefined ? t.captions : { ...t.captions, y: cy };
+  const cc = t.clips.find((c) => chunk.startFrame >= c.fromFrame && chunk.startFrame < c.fromFrame + c.durationInFrames);
+  const s = { ...t.captions, ...(cc?.captionY !== undefined ? { y: cc.captionY } : {}), ...(cc?.captionX !== undefined ? { x: cc.captionX } : {}), ...(cc?.captionW !== undefined ? { width: cc.captionW } : {}) };
   const serif = useFont('Playfair Display');
   const d = s.design;
   // Diseños descritos como datos (todos menos los cinco con dibujo propio).
@@ -619,14 +619,14 @@ const Caption: React.FC<{ chunk: CaptionChunk; font: string; t: Timeline; emoji?
   const tapes = [hl, '#FFFFFF', t.brand.secondary];
 
   const box: React.CSSProperties = {
-    position: 'absolute', top: `${s.y * 100}%`, left: `${sidePad(t.safe) * 100}%`, right: `${sidePad(t.safe) * 100}%`,
+    position: 'absolute', top: `${s.y * 100}%`, ...(s.x !== undefined && s.width !== undefined ? { left: `${(s.x - s.width / 2) * 100}%`, width: `${s.width * 100}%` } : { left: `${sidePad(t.safe) * 100}%`, right: `${sidePad(t.safe) * 100}%` }),
     transform: `translateY(${la === 'subir' ? `calc(-50% + ${interpolate(pop, [0, 1], [40, 0])}px)` : '-50%'}) translateX(${la === 'deslizar' ? interpolate(pop, [0, 1], [-80, 0]) : 0}px) scale(${la === 'pop' ? interpolate(pop, [0, 1], [0.86, 1]) : 1})${d === 'bloque' ? ' rotate(-2deg)' : ''}${G?.tilt ? ` rotate(${G.tilt}deg)` : ''}${G?.skew ? ` skewX(${G.skew}deg)` : ''}`,
     opacity: la === 'ninguna' ? 1 : Math.min(1, pop * 2),
     textAlign: 'center', fontFamily: font, fontWeight: d === 'elegante' ? 600 : G?.weight ?? s.fontWeight, fontStyle: d === 'elegante' || G?.italic ? 'italic' : undefined,
     fontSize: size, lineHeight: d === 'cinta' || wordBg ? 1.45 : 1.18, letterSpacing: `${s.spacing + (d === 'elegante' ? 0.01 : 0) + (G?.spacing ?? 0)}em`,
     color: d === 'neon' ? hl : G?.fill === 'hueco' ? 'transparent' : bgText ?? col(G?.color, s.color), textTransform: upper ? 'uppercase' : 'none',
     WebkitTextStroke: G?.fill === 'hueco' ? `${Math.max(2, Math.round(size / 22))}px #fff` : s.stroke && !plain && stroke > 0 ? `${stroke}px ${strokeColor}` : undefined, paintOrder: 'stroke fill',
-    textShadow: d === 'neon' ? `0 0 14px ${hl}, 0 0 40px ${hl}, 0 3px 8px rgba(0,0,0,0.9)` : d === 'elegante' ? '0 3px 14px rgba(0,0,0,0.75)' : fill || bgText || wordBg ? 'none' : gShadow ?? (plain ? 'none' : '0 6px 18px rgba(0,0,0,0.45)'),
+    textShadow: d === 'neon' ? `0 0 14px ${hl}, 0 0 40px ${hl}, 0 3px 8px rgba(0,0,0,0.9)` : d === 'elegante' ? '0 3px 14px rgba(0,0,0,0.75)' : fill || bgText || wordBg ? 'none' : gShadow ?? (plain ? 'none' : size < 50 ? '0 1px 3px rgba(0,0,0,0.6), 0 2px 12px rgba(0,0,0,0.5)' : '0 6px 18px rgba(0,0,0,0.45)'),
     filter: fill || G?.fill === 'hueco' ? 'drop-shadow(0 5px 8px rgba(0,0,0,0.7))' : undefined,
   };
   // Fondo de toda la línea.

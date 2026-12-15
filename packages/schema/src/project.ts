@@ -39,6 +39,9 @@ export const CaptionStyle = z.object({
   uppercase: z.boolean().default(true),
   /** Posición vertical del centro del subtítulo, 0 = arriba, 1 = abajo. */
   y: z.number().min(0).max(1).default(0.68),
+  /** Centro horizontal del subtítulo (0 izquierda, 1 derecha) y su ancho (fracción del cuadro). Sin valores: centrado, de lado a lado. Sirve para ponerlo en el lado libre junto a la cara. */
+  x: z.number().min(0).max(1).optional(),
+  width: z.number().min(0.2).max(1).optional(),
   stroke: z.boolean().default(true),
   /** Cómo se marca la palabra que suena: color, caja detrás, salto (crece) o subrayado. */
   /** Cómo se remarca la palabra que suena (ver CAPTION_EFFECTS). */
@@ -237,6 +240,9 @@ export const Scene = z.object({
   sinAudio: z.boolean().default(false),
   /** Altura propia de los subtítulos en esta escena (0–1), para ponerlos en la franja libre de la toma y no sobre el producto. Siempre dentro de la zona segura de la red. */
   captionY: z.number().min(0).max(1).optional(),
+  /** Lado y ancho propios de los subtítulos en esta escena (como `x` y `width` de los subtítulos del proyecto). */
+  captionX: z.number().min(0).max(1).optional(),
+  captionW: z.number().min(0.2).max(1).optional(),
   variants: z.array(SceneVariant).default([]),
   chosenVariant: z.string().optional(),
 });

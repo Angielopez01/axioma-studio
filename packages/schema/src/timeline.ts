@@ -68,6 +68,9 @@ export type TimelineClip = {
   sinAudio?: boolean;
   /** Altura de los subtítulos mientras suena este tramo (ya dentro de la zona segura). */
   captionY?: number;
+  /** Centro horizontal y ancho de los subtítulos mientras suena este tramo. */
+  captionX?: number;
+  captionW?: number;
   /** Cámara lenta: velocidad (< 1) y, si ya existe, el video con fotogramas intermedios. */
   speed?: number;
   /** B-roll combinado con tu video (pantalla dividida o recuadro). */
@@ -336,7 +339,8 @@ export function buildTimeline(project: Project, transcript: Transcript | null, u
       ? { template, data: scene.motionData ?? {}, text: activeText(scene), style: scene.motionStyle }
       : visual === 'texto' && activeText(scene) ? { template: 'texto', data: {}, text: activeText(scene), style: scene.motionStyle } : undefined;
 
-    effectiveRanges(scene, project.source.duration).forEach((r, i) => {
+    const eff = effectiveRanges(scene, project.source.duration);
+    eff.forEach((r, i) => {
       // Cámara lenta: el tramo dura más en la salida (dur / velocidad).
       const speed = Math.min(1, Math.max(0.2, scene.speed ?? 1));
       const slow = speed < 1;
@@ -385,6 +389,7 @@ export function buildTimeline(project: Project, transcript: Transcript | null, u
             punchZoom: scene.punchZoom && i === 0 && pi === 0,
             sinAudio: scene.sinAudio || undefined,
             captionY: scene.captionY !== undefined ? clampY(zone, scene.captionY, 0.07) : undefined,
+            captionX: scene.captionX, captionW: scene.captionW,
             visual: brollSrc ? 'broll' : motion ? (visual as Scene['visual']) : 'original',
             brollSrc,
             motion,
@@ -398,7 +403,14 @@ export function buildTimeline(project: Project, transcript: Transcript | null, u
       if (sourceWords && !slow && !giantCaptions) {
         for (const w of sourceWords.words) {
           const mid = (w.start + w.end) / 2;
-          if (mid < r.start || mid >= r.end) continue;
+          if (mid < r.start || mid >= r.end) {
+            // Si el corte quitó una pausa dentro de la palabra, su punto medio cae en el hueco y la palabra
+            // se perdía de los subtítulos («plena», «tratan»…). Va con el tramo que más la conserva.
+            if (eff.some((x) => mid >= x.start && mid < x.end)) continue;
+            const overlap = (x: { start: number; end: number }) => Math.max(0, Math.min(w.end, x.end) - Math.max(w.start, x.start));
+            const best = eff.reduce((a, b) => (overlap(b) > overlap(a) ? b : a));
+            if (best !== r || overlap(r) < 0.3 * (w.end - w.start)) continue;
+          }
           const s = acc + Math.max(0, w.start - r.start);
           const e = acc + Math.min(dur, w.end - r.start);
           words.push({ text: w.text, startFrame: toFrame(s), endFrame: Math.max(toFrame(s) + 1, toFrame(e)) });
