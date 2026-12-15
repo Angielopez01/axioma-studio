@@ -6,7 +6,7 @@ import { CaptionStyle, PROJECT_SHAPES, Pacing, Project, SCHEMA_VERSION, Scene, g
 import { applyPunchZooms } from './cuts.ts';
 import { ffmpeg } from './exec.ts';
 import { kitCaptions, readKit } from './kit.ts';
-import { probe } from './media.ts';
+import { probe, hdrToSdr } from './media.ts';
 import { P, projectDir, slugify } from './paths.ts';
 import { listPresets } from './presets.ts';
 import { detectBpm, detectCuts } from './reference.ts';
@@ -46,7 +46,7 @@ export async function expandInputs(inputs: string[]): Promise<string[]> {
 async function normalizeClip(input: string, out: string, fps: number, k = 1, shape: { width: number; height: number } = PROJECT_SHAPES.vertical) {
   const W = shape.width * k, H = shape.height * k;
   const info = await probe(input);
-  const color = info.hdr ? 'colorspace=all=bt709:iall=bt2020:itrc=bt2020-10:format=yuv420p' : 'format=yuv420p';
+  const color = hdrToSdr(info);
   // Una pantalla horizontal en un proyecto vertical (o al revés) no se recorta: va entera y centrada
   // sobre ella misma desenfocada, como se ve una grabación de pantalla en un reel.
   const flip = (info.width / info.height > 1.2 && W / H < 0.85) || (info.width / info.height < 0.85 && W / H > 1.2);

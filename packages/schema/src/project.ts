@@ -186,8 +186,8 @@ export const Scene = z.object({
   }).default({ background: 'oscuro', scale: 1 }),
   /** Tamaño del video dentro del cuadro (1 = llena la pantalla; menos deja ver un fondo desenfocado). */
   videoScale: z.number().min(0.4).max(2.5).default(1),
-  /** «completo»: se ve el video entero aunque su forma no sea la del cuadro (una grabación de pantalla horizontal en un reel), con el mismo video desenfocado detrás. «monitor»: el video dentro de un monitor sobre un escritorio, como una toma grabada con el celular. */
-  videoFit: z.enum(['cubrir', 'completo', 'monitor', 'flotante']).optional(),
+  /** «barras»: el video entero y centrado entre dos barras negras (formato mentalidad), sin zoom. «completo»: se ve el video entero aunque su forma no sea la del cuadro (una grabación de pantalla horizontal en un reel), con el mismo video desenfocado detrás. «monitor»: el video dentro de un monitor sobre un escritorio, como una toma grabada con el celular. */
+  videoFit: z.enum(['cubrir', 'completo', 'monitor', 'flotante', 'barras']).optional(),
   /** Fondo de la pantalla flotante («flotante»): claro (estudio) u oscuro. */
   floatBg: z.enum(['claro', 'oscuro']).optional(),
   /** Palabras gigantes al ritmo de la voz (reels de creador): at/until en segundos desde el inicio de la escena; behind = detrás de la persona (necesita el recorte del proyecto). */
@@ -486,6 +486,17 @@ export const Project = z.object({
       role: z.string().optional(),
       at: z.number().min(0).default(0.8),
       duration: z.number().min(1).max(15).default(4),
+    }).optional(),
+    /** Título fijo sobre la barra negra de arriba (formato mentalidad): 1 o 2 líneas, letra fina. */
+    topTitle: z.object({
+      text: z.string(),
+      /** Palabra que va en el color de acento. */
+      keyword: z.string().optional(),
+      size: z.number().min(0.5).max(2).default(1),
+      /** Altura del centro del título (0 arriba, 1 abajo). */
+      y: z.number().min(0.04).max(0.4).default(0.25),
+      font: z.string().optional(),
+      weight: z.number().min(300).max(800).default(500),
     }).optional(),
     /** Marca de agua: el logo (o el nombre) de la marca fijo en una esquina. */
     watermark: z.object({

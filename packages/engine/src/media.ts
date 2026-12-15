@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import { ffmpeg, ffprobe } from './exec.ts';
 
 export interface ProbeInfo {
@@ -49,12 +50,27 @@ export function masterScale(info: Pick<ProbeInfo, 'width' | 'height'>, quality: 
   return ['deblock=filter=weak:block=8', scale, quality === 'nitido' ? 'cas=0.3' : ''].filter(Boolean).join(',');
 }
 
+/**
+ * HDR del celular (HLG o PQ, BT.2020) → SDR BT.709 con mapeo de tonos. Convertirlo solo cambiando
+ * la gama (colorspace) deja la imagen apagada y plana; con tonemap se ven los colores y la piel
+ * como en la pantalla del celular. Si este ffmpeg no trae zscale, se usa la conversión simple.
+ */
+let zscaleOk: boolean | undefined;
+export function hdrToSdr(info: Pick<ProbeInfo, 'hdr'>): string {
+  if (!info.hdr) return 'format=yuv420p';
+  if (zscaleOk === undefined) {
+    try { zscaleOk = /\bzscale\b/.test(execFileSync(process.env.SE_FFMPEG ?? 'ffmpeg', ['-hide_banner', '-filters'], { encoding: 'utf8' })); } catch { zscaleOk = false; }
+  }
+  if (!zscaleOk) return 'colorspace=all=bt709:iall=bt2020:itrc=bt2020-10:format=yuv420p';
+  return 'zscale=t=linear:npl=203,format=gbrpf32le,zscale=p=bt709,tonemap=tonemap=mobius:param=0.3:desat=0,zscale=t=bt709:m=bt709:r=tv,format=yuv420p';
+}
+
 export async function makeMaster(input: string, out: string, fps: number, info: ProbeInfo, quality: 'normal' | 'nitido' = 'normal', side = 1080) {
   const scale = masterScale(info, quality, side);
   await ffmpeg([
     '-i', input,
-    // HDR → color estándar (BT.709). Sin esto los colores salen lavados.
-    '-vf', `${scale},fps=${fps},${info.hdr ? 'colorspace=all=bt709:iall=bt2020:itrc=bt2020-10:format=yuv420p' : 'format=yuv420p'}`,
+    // HDR → color estándar (BT.709) con mapeo de tonos. Sin esto los colores salen lavados.
+    '-vf', `${scale},fps=${fps},${hdrToSdr(info)}`,
     '-map', '0:v:0', '-map', '0:a:0?',
     // CRF 14 y preset medio: el master casi no pierde calidad frente al original.
     '-c:v', 'libx264', '-preset', 'medium', '-crf', '14', '-g', String(Math.round(fps)),

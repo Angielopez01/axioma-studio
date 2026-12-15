@@ -87,7 +87,7 @@ export type TimelineClip = {
   cameraAmount: number;
   videoScale: number;
   /** Se ve el video entero (con fondo desenfocado) en vez de recortarlo al cuadro. */
-  fit?: 'completo' | 'monitor' | 'flotante';
+  fit?: 'completo' | 'monitor' | 'flotante' | 'barras';
   floatBg?: 'claro' | 'oscuro';
   /** Palabras gigantes de la escena (frames desde el inicio de la escena). */
   words?: { text: string; from: number; to: number; color: 'blanco' | 'rojo' | 'amarillo' | 'negro'; x: number; y: number; size: number; behind: boolean; style: NonNullable<Scene['words']>[number]['style']; rotate?: number; files?: string[]; then?: number }[];
@@ -169,7 +169,7 @@ export type Timeline = {
   safe: SafeZone;
   brand: Brand;
   /** Acabados de todo el reel. */
-  finish: { progressBar: boolean; grain: boolean; vignette: boolean; keywordZoom: boolean; halation: boolean; letterbox: boolean; leaks?: boolean; watermark?: { corner: 'arriba-izq' | 'arriba-der' | 'abajo-izq' | 'abajo-der'; size: number; opacity: number }; lowerThird?: { name: string; role?: string; at: number; duration: number } };
+  finish: { progressBar: boolean; grain: boolean; vignette: boolean; keywordZoom: boolean; halation: boolean; letterbox: boolean; leaks?: boolean; watermark?: { corner: 'arriba-izq' | 'arriba-der' | 'abajo-izq' | 'abajo-der'; size: number; opacity: number }; lowerThird?: { name: string; role?: string; at: number; duration: number }; topTitle?: { text: string; keyword?: string; size: number; y: number; font?: string; weight: number } };
   /** Fotogramas donde el zoom cambia (acercar/alejar) en la palabra importante de una frase. */
   emphasis: number[];
   /** Efectos de sonido colocados en la salida. */
@@ -361,7 +361,7 @@ export function buildTimeline(project: Project, transcript: Transcript | null, u
             camera: scene.camera,
             cameraAmount: scene.cameraAmount,
             videoScale: scene.videoScale,
-            fit: scene.videoFit === 'completo' || scene.videoFit === 'monitor' || scene.videoFit === 'flotante' ? scene.videoFit : undefined,
+            fit: scene.videoFit === 'completo' || scene.videoFit === 'monitor' || scene.videoFit === 'flotante' || scene.videoFit === 'barras' ? scene.videoFit : undefined,
             floatBg: scene.floatBg,
             words: scene.words?.length ? scene.words.map((w, wi, all) => ({ text: w.text, from: Math.round(w.at * fps), to: Math.round((w.until ?? nextSameKind(all, wi) ?? 999) * fps), color: w.color, x: clampX(zone, w.x, 0.12), y: clampY(zone, w.y, 0.06), size: w.size, behind: w.behind, style: w.style, rotate: w.rotate, files: w.files?.map((f) => (urls.asset ? urls.asset(f) : f)), then: w.then !== undefined ? Math.round(w.then * fps) : undefined })) : undefined,
             frameY: scene.frameY,

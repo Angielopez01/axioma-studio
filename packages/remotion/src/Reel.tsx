@@ -113,6 +113,7 @@ const ReelBody: React.FC<Timeline> = (t) => {
       {t.finish.vignette ? <AbsoluteFill style={{ background: 'radial-gradient(ellipse at center, transparent 50%, rgba(0,0,0,0.6) 100%)', pointerEvents: 'none' }} /> : null}
       {t.finish.grain ? <Grain /> : null}
       {t.finish.progressBar ? <Progress t={t} /> : null}
+      {t.finish.topTitle?.text ? <TopTitle t={t} font={font} /> : null}
       {t.finish.watermark ? <Watermark t={t} /> : null}
       {t.finish.lowerThird?.name ? (
         <Sequence from={Math.round(t.finish.lowerThird.at * t.fps)} durationInFrames={Math.round(t.finish.lowerThird.duration * t.fps)}>
@@ -211,6 +212,42 @@ const LowerThird: React.FC<{ t: Timeline; font: string }> = ({ t, font }) => {
           <span style={{ font: `800 ${52 * k}px ${font}, Montserrat, sans-serif`, color: '#fff', lineHeight: 1.05 }}>{lt.name}</span>
           {lt.role ? <span style={{ font: `600 ${32 * k}px Inter, Montserrat, sans-serif`, color: t.brand.secondary, lineHeight: 1.1 }}>{lt.role}</span> : null}
         </div>
+      </div>
+    </AbsoluteFill>
+  );
+};
+
+/**
+ * Título fijo sobre la barra negra de arriba (formato mentalidad). Lo más horizontal posible:
+ * una línea si cabe y, si no, dos líneas parejas. Letra fina, sin caja ni contorno, con sombra suave.
+ */
+const TopTitle: React.FC<{ t: Timeline; font: string }> = ({ t, font }) => {
+  const frame = useCurrentFrame();
+  const { fps } = useVideoConfig();
+  const tt = t.finish.topTitle!;
+  const f = useFont(tt.font ?? '') || font;
+  const e = spring({ frame, fps, config: { damping: 18, stiffness: 120 }, durationInFrames: 18 });
+  const size = 54 * tt.size;
+  const words = tt.text.split(/\s+/).filter(Boolean);
+  // Una línea si son pocas letras; si no, se parte en dos mitades de largo parecido.
+  const oneLine = tt.text.length <= 22;
+  let split = words.length;
+  if (!oneLine) {
+    let best = Infinity, acc = 0;
+    for (let i = 1; i < words.length; i++) {
+      acc = words.slice(0, i).join(' ').length;
+      const diff = Math.abs(acc - (tt.text.length - acc));
+      if (diff < best) { best = diff; split = i; }
+    }
+  }
+  const lines = oneLine ? [words] : [words.slice(0, split), words.slice(split)];
+  const key = (tt.keyword ?? '').toLowerCase();
+  return (
+    <AbsoluteFill style={{ pointerEvents: 'none' }}>
+      <div style={{ position: 'absolute', left: '7%', right: '7%', top: `${tt.y * 100}%`, transform: `translateY(calc(-50% + ${interpolate(e, [0, 1], [14, 0])}px))`, opacity: e, textAlign: 'center', fontFamily: f, fontWeight: tt.weight, fontSize: size, lineHeight: 1.18, letterSpacing: '0.01em', color: '#fff', textShadow: '0 2px 14px rgba(0,0,0,0.55)' }}>
+        {lines.map((ln, i) => (
+          <div key={i}>{ln.map((w, j) => <span key={j} style={key && w.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '') === key ? { color: t.captions.highlightColor } : undefined}>{w}{j < ln.length - 1 ? ' ' : ''}</span>)}</div>
+        ))}
       </div>
     </AbsoluteFill>
   );
@@ -339,7 +376,11 @@ function clipView(clip: TimelineClip, t: Timeline, frame: number, fps: number) {
   // «Completo»: el video entero centrado (una pantalla horizontal en un reel), sin recortarlo.
   // La persona más abajo en el cuadro (aire arriba para las palabras gigantes).
   const fy = clip.frameY ? ` translateY(${clip.frameY * 100}%)` : '';
-  const cover: React.CSSProperties = clip.fit === 'completo'
+  const bars = clip.fit === 'barras';
+  const cover: React.CSSProperties = bars
+    // Entre barras negras: el video entero y quieto (sin zoom, para que no invada las barras).
+    ? { width: '100%', height: '100%', objectFit: 'contain', transform: `scale(${clip.videoScale})`, transformOrigin: '50% 50%', filter }
+    : clip.fit === 'completo'
     ? { width: '100%', height: '100%', objectFit: 'contain', transform: `scale(${zoom * drift * kz * clip.videoScale})`, transformOrigin: '50% 50%', filter: [filter, 'drop-shadow(0 24px 48px rgba(0,0,0,0.55))'].filter(Boolean).join(' ') }
     : { width: '100%', height: '100%', objectFit: 'cover', transform: `${fy}translate(${dx}%, ${dy}%) scale(${zoom * drift * kz * clip.videoScale})`.trim(), transformOrigin: `${pos.x * 100}% ${pos.y * 100}%`, filter, borderRadius: clip.videoScale < 1 ? 36 : undefined };
   return { cover, pos, filter };
@@ -372,10 +413,12 @@ const Clip: React.FC<{ clip: TimelineClip; t: Timeline; font: string }> = ({ cli
         </AbsoluteFill>
       ) : null}
       <AbsoluteFill style={inStyle}>
-      {(clip.videoScale < 1 || clip.fit === 'completo') && !clip.motion && !clip.brollSrc ? (
+      {(clip.videoScale < 1 || clip.fit === 'completo' || clip.fit === 'barras') && !clip.motion && !clip.brollSrc ? (
         // Video más pequeño que el cuadro: detrás va el mismo video desenfocado, como fondo.
         // En su propia capa: si comparte caja con el video, cada uno queda con media altura.
-        <AbsoluteFill><OffthreadVideo src={t.videoSrc} trimBefore={clip.sourceStartFrame} muted style={{ width: '100%', height: '100%', objectFit: 'cover', filter: 'blur(30px) brightness(0.6)', transform: 'scale(1.2)' }} /></AbsoluteFill>
+        clip.fit === 'barras'
+          ? <AbsoluteFill style={{ backgroundColor: '#000' }} />
+          : <AbsoluteFill><OffthreadVideo src={t.videoSrc} trimBefore={clip.sourceStartFrame} muted style={{ width: '100%', height: '100%', objectFit: 'cover', filter: 'blur(30px) brightness(0.6)', transform: 'scale(1.2)' }} /></AbsoluteFill>
       ) : null}
       {clip.motion?.style?.background === 'video' ? (
         <AbsoluteFill><OffthreadVideo src={t.videoSrc} trimBefore={clip.sourceStartFrame} muted style={{ width: '100%', height: '100%', objectFit: 'cover', filter: 'blur(26px) saturate(1.2)', transform: 'scale(1.18)' }} /></AbsoluteFill>
@@ -419,7 +462,7 @@ const Clip: React.FC<{ clip: TimelineClip; t: Timeline; font: string }> = ({ cli
           playbackRate={clip.speed && !clip.slowSrc ? clip.speed : 1}
           muted={Boolean(t.voiceSrc) || t.originalVolume <= 0 || Boolean(clip.speed)}
           volume={fadeVol}
-          style={{ ...cover, objectPosition: clip.fit === 'completo' ? '50% 50%' : `${pos.x * 100}% ${pos.y * 100}%` }}
+          style={{ ...cover, objectPosition: clip.fit === 'completo' || clip.fit === 'barras' ? '50% 50%' : `${pos.x * 100}% ${pos.y * 100}%` }}
         />
       )}
         {clip.vignette > 0 ? <AbsoluteFill style={{ background: `radial-gradient(ellipse at center, transparent 45%, rgba(0,0,0,${0.85 * clip.vignette}) 100%)`, pointerEvents: 'none' }} /> : null}
