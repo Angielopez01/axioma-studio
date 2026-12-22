@@ -9,7 +9,7 @@ Es el formato de las referencias de Angie (barras negras, título arriba, subtí
 
 ## Cómo se ve
 
-- **Imagen:** el video horizontal entero entre dos barras negras lisas (sin fondo desenfocado). Va quieto, con un recorte suave anclado arriba (`--recorte`, 1,22 por defecto) que deja fuera el borde de abajo, útil en selfis donde se ve la axila. Sin zoom ni movimientos de cámara.
+- **Imagen:** el video horizontal entero entre dos barras negras lisas (sin fondo desenfocado). Va quieto, con un recorte suave anclado arriba (`--recorte`, 1,22 por defecto) que deja fuera el borde de abajo (útil en selfis para sacar de cuadro lo que no se quiere ver). Sin zoom ni movimientos de cámara.
 - **Título:** uno solo, fijo durante todo el video, sobre la barra de arriba. Lo más horizontal posible: 1 línea si es corto, 2 líneas parejas si es largo. Letra fina (Outfit 500), blanca, una palabra en amarillo mantequilla `#F8E4C4`, sin caja ni contorno. Angie pidió dejarlo así: no cambiarlo.
 - **Subtítulos:** en la barra negra de abajo, justo debajo de la imagen (y = 0,70; Reels tapa el 27 % de abajo, no ir más abajo). Outfit 600, 46 px, blancos, de 1 a 3 palabras, la palabra que suena en amarillo mantequilla, sin caja.
 - **Numerito:** un número sutil (1, 2, 3…) en el lado libre junto a la cara, en Cormorant Garamond fino y color mantequilla, que se queda mientras dura cada consejo. Al cambiar suena el efecto `tilin` (dos campanitas suaves). Se pone con `--numeros s02=1,s03=1,s04=2,…` (escena=número; las escenas seguidas con el mismo número lo comparten).
